@@ -33,7 +33,10 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .authorizeHttpRequests(authorize -> authorize
-                                                .requestMatchers("/api/v1/auth/**").permitAll()
+                                                .requestMatchers(
+                                                                "/api/v1/auth/register",
+                                                                "/api/v1/auth/login")
+                                                .permitAll()
 
                                                 .requestMatchers(
                                                                 "/v3/api-docs/**",
