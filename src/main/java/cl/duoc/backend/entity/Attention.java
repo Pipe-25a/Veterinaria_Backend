@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,11 +29,24 @@ public class Attention {
     @JoinColumn(name = "appointment_id")
     private Appointment appointment;
 
+    /** Mascota atendida. Se deduce de la cita si no se indica. */
+    @ManyToOne
+    @JoinColumn(name = "pet_id")
+    private Pet pet;
+
+    /** Profesional que registró la atención (sale del token). */
+    @ManyToOne
+    @JoinColumn(name = "registered_by")
+    private User registeredBy;
+
     private String diagnosis;
 
     private String treatment;
 
     private String observations;
+
+    /** Fecha sugerida para el próximo control. */
+    private LocalDate nextCheckup;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

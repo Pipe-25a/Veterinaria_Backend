@@ -1,95 +1,182 @@
 package cl.duoc.backend.controller;
 
+import cl.duoc.backend.dto.ApiErrorDto;
 import cl.duoc.backend.dto.AppointmentDto;
-import cl.duoc.backend.entity.Appointment;
-import cl.duoc.backend.entity.Pet;
-import cl.duoc.backend.entity.User;
-import cl.duoc.backend.entity.VeterinaryService;
-import cl.duoc.backend.repository.AppointmentRepository;
-import cl.duoc.backend.repository.PetRepository;
-import cl.duoc.backend.repository.UserRepository;
-import cl.duoc.backend.repository.VeterinaryServiceRepository;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import cl.duoc.backend.dto.AppointmentRequestDto;
+import cl.duoc.backend.dto.AvailabilitySlotDto;
+import cl.duoc.backend.dto.RescheduleRequestDto;
+import cl.duoc.backend.service.AppointmentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-import cl.duoc.backend.entity.AppointmentStatus;
-import cl.duoc.backend.repository.AppointmentStatusRepository;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+@Tag(name = "Appointments", description = "Citas: solicitud, comprobante, disponibilidad, confirmación, reagendamiento y cancelación.")
 @RestController
 @RequestMapping("/api/v1/appointments")
 @RequiredArgsConstructor
-public class AppointmentController extends AbstractCrudController<Appointment, AppointmentDto> {
-    private final AppointmentRepository appointmentRepository;
-    private final PetRepository petRepository;
-    private final UserRepository userRepository;
-    private final VeterinaryServiceRepository serviceRepository;
-    private final AppointmentStatusRepository statusRepository;
+public class AppointmentController {
 
-    @Override
-    protected JpaRepository<Appointment, String> repository() {
-        return appointmentRepository;
+    private static final String ALL_ROLES = "hasAnyRole('ADMIN','RECEPCIONISTA','VETERINARIO','CLIENTE')";
+    private static final String STAFF = "hasAnyRole('ADMIN','RECEPCIONISTA','VETERINARIO')";
+
+    private final AppointmentService appointmentService;
+
+    @Operation(summary = "Listar citas", description = "El dueño (CLIENTE) recibe solo sus citas. El personal recibe todas y puede "
+            + "filtrar por fecha (yyyy-MM-dd) y por estado (PENDIENTE, CONFIRMADA, REAGENDADA, CANCELADA).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de citas"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @GetMapping
+    public List<AppointmentDto> findAll(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String status) {
+        return appointmentService.list(date, status);
     }
 
-    @Override
-    protected AppointmentDto toDto(Appointment entity) {
-        AppointmentDto dto = new AppointmentDto();
-        dto.setIdAppointment(entity.getIdAppointment());
-        dto.setPetId(entity.getPet() == null ? null : entity.getPet().getIdPet());
-        dto.setUserId(entity.getUser() == null ? null : entity.getUser().getIdUser());
-        dto.setServiceId(entity.getService() == null ? null : entity.getService().getIdService());
-        dto.setScheduledAt(entity.getScheduledAt());
-        dto.setStatusId(entity.getStatus() == null ? null : entity.getStatus().getIdAppointmentStatus());
-        return dto;
+    @Operation(summary = "Disponibilidad de horarios", description = "Devuelve los bloques del día indicado (yyyy-MM-dd) y si cada uno está libre. "
+            + "serviceId es opcional: la agenda es única para la clínica.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Bloques del día (vacío si la clínica no atiende ese día)"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Servicio no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @GetMapping("/availability")
+    public List<AvailabilitySlotDto> availability(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String serviceId) {
+        return appointmentService.availability(date, serviceId);
     }
 
-    @Override
-    protected Appointment toEntity(AppointmentDto dto) {
-        Appointment entity = new Appointment();
-        updateEntity(entity, dto);
-        return entity;
+    @Operation(summary = "Consultar cita por id (comprobante)", description = "Solo el dueño de la cita o el personal.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cita encontrada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "La cita pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @GetMapping("/{id}")
+    public AppointmentDto findById(@PathVariable String id) {
+        return appointmentService.get(id);
     }
 
-    @Override
-    protected void updateEntity(Appointment entity, AppointmentDto dto) {
-        entity.setPet(findPet(dto.getPetId()));
-        entity.setUser(findUser(dto.getUserId()));
-        entity.setService(findService(dto.getServiceId()));
-        entity.setScheduledAt(dto.getScheduledAt());
-        entity.setStatus(dto.getStatusId() == null ? null
-                : statusRepository.findById(dto.getStatusId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Estado de cita no encontrado")));
+    @Operation(summary = "Consultar comprobante por código", description = "Recupera la cita a partir de su código de comprobante (ej. CIT-20261207-A1B2C3). "
+            + "Solo el dueño de la cita o el personal.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Comprobante encontrado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El comprobante pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Comprobante no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @GetMapping("/receipt/{code}")
+    public AppointmentDto findByReceipt(@PathVariable String code) {
+        return appointmentService.getByReceipt(code);
     }
 
-    private Pet findPet(String petId) {
-        if (petId == null) {
-            return null;
-        }
-        return petRepository.findById(petId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Mascota no encontrada"));
+    @Operation(summary = "Solicitar cita", description = "Crea la cita en estado PENDIENTE y genera el comprobante. El dueño solo puede usar sus mascotas; "
+            + "el personal puede pedirla en nombre del dueño de la mascota. El horario debe estar libre y dentro de la agenda.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cita creada (incluye receiptCode)"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "La mascota pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Mascota o servicio no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "409", description = "El horario ya está ocupado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "422", description = "Fecha pasada, día sin atención u horario fuera de la agenda", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @PostMapping
+    public ResponseEntity<AppointmentDto> create(@Valid @RequestBody AppointmentRequestDto request) {
+        AppointmentDto created = appointmentService.create(request);
+        return ResponseEntity
+                .created(ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
+                        .buildAndExpand(created.getIdAppointment()).toUri())
+                .body(created);
     }
 
-    private User findUser(String userId) {
-        if (userId == null) {
-            return null;
-        }
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+    @Operation(summary = "Confirmar cita", description = "Pasa PENDIENTE o REAGENDADA a CONFIRMADA. Roles: ADMIN, RECEPCIONISTA, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cita confirmada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "409", description = "Estado inválido u horario ocupado por otra cita", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(STAFF)
+    @PatchMapping("/{id}/confirm")
+    public AppointmentDto confirm(@PathVariable String id) {
+        return appointmentService.confirm(id);
     }
 
-    private VeterinaryService findService(String serviceId) {
-        if (serviceId == null) {
-            return null;
-        }
-        return serviceRepository.findById(serviceId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Servicio no encontrado"));
+    @Operation(summary = "Reagendar cita", description = "Propone un nuevo horario (estado REAGENDADA) y vuelve a validar que esté libre. "
+            + "Roles: ADMIN, RECEPCIONISTA, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cita reagendada"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "409", description = "Estado inválido o nuevo horario ocupado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "422", description = "Fecha pasada o fuera de la agenda", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(STAFF)
+    @PatchMapping("/{id}/reschedule")
+    public AppointmentDto reschedule(@PathVariable String id, @Valid @RequestBody RescheduleRequestDto request) {
+        return appointmentService.reschedule(id, request.scheduledAt());
     }
 
-    @Override
-    protected String id(Appointment entity) {
-        return entity.getIdAppointment();
+    @Operation(summary = "Cancelar cita", description = "El dueño cancela solo sus citas; el personal puede cancelar cualquiera. "
+            + "Libera el horario.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cita cancelada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "La cita pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "409", description = "La cita ya está cancelada o completada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize(ALL_ROLES)
+    @PatchMapping("/{id}/cancel")
+    public AppointmentDto cancel(@PathVariable String id) {
+        return appointmentService.cancel(id);
+    }
+
+    @Operation(summary = "Eliminar cita", description = "Eliminación física. Rol: ADMIN. Para anular una cita use /cancel.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Cita eliminada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "409", description = "La cita tiene atenciones asociadas", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        appointmentService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
