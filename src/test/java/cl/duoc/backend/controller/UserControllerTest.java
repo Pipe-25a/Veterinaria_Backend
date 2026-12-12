@@ -41,9 +41,12 @@ class UserControllerTest {
     @Autowired
     private JwtEncoder jwtEncoder;
 
+    @Autowired
+    private cl.duoc.backend.support.TestSupport support;
+
     @BeforeEach
     void cleanUsers() {
-        userRepository.deleteAll();
+        support.cleanDatabase();
     }
 
     @Test

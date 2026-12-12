@@ -2,17 +2,23 @@ package cl.duoc.backend.config;
 
 import cl.duoc.backend.entity.AppointmentStatus;
 import cl.duoc.backend.entity.Role;
+import cl.duoc.backend.entity.ServiceCategory;
 import cl.duoc.backend.entity.User;
+import cl.duoc.backend.entity.VeterinaryService;
 import cl.duoc.backend.repository.AppointmentStatusRepository;
 import cl.duoc.backend.repository.RoleRepository;
+import cl.duoc.backend.repository.ServiceCategoryRepository;
 import cl.duoc.backend.repository.UserRepository;
+import cl.duoc.backend.repository.VeterinaryServiceRepository;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
@@ -27,6 +33,7 @@ public class DataInitializer {
 
     // 👇 AHORA INYECTAMOS TAMBIÉN EL REPOSITORIO DE ESTADOS
     @Bean
+    @Order(1)
     CommandLineRunner seedData(RoleRepository roleRepository,
             AppointmentStatusRepository statusRepository,
             UserRepository userRepository,
@@ -78,6 +85,49 @@ public class DataInitializer {
                     .orElseThrow(() -> new IllegalStateException("Rol ADMIN no configurado")));
             userRepository.save(admin);
             log.info("Usuario ADMIN inicial creado para {}", adminEmail);
+        };
+    }
+
+    @Bean
+    @Order(1)
+    CommandLineRunner seedServices(
+            ServiceCategoryRepository categoryRepository,
+            VeterinaryServiceRepository serviceRepository) {
+        return args -> {
+            List<String> categoriasRequeridas = List.of("Consultas", "Medicina Preventiva", "Cirugía");
+            for (String nombreCategoria : categoriasRequeridas) {
+                if (categoryRepository.findByName(nombreCategoria).isEmpty()) {
+                    ServiceCategory category = new ServiceCategory();
+                    category.setName(nombreCategoria);
+                    categoryRepository.save(category);
+                    log.info("Categoría de servicio creada: {}", nombreCategoria);
+                }
+            }
+
+            Map<String, String> serviciosPorCategoria = Map.of(
+                    "Consulta", "Consultas",
+                    "Control de peso", "Consultas",
+                    "Vacunación", "Medicina Preventiva",
+                    "Desparasitación", "Medicina Preventiva",
+                    "Cirugía menor", "Cirugía");
+
+            for (Map.Entry<String, String> entry : serviciosPorCategoria.entrySet()) {
+                String nombreServicio = entry.getKey();
+                String nombreCategoria = entry.getValue();
+                if (serviceRepository.findByName(nombreServicio).isEmpty()) {
+                    ServiceCategory categoria = categoryRepository.findByName(nombreCategoria)
+                            .orElseThrow(() -> new IllegalStateException("Categoría no configurada: " + nombreCategoria));
+                    VeterinaryService service = new VeterinaryService();
+                    service.setName(nombreServicio);
+                    service.setDescription("Servicio de " + nombreServicio.toLowerCase());
+                    service.setCategory(categoria);
+                    service.setAvailable(true);
+                    serviceRepository.save(service);
+                    log.info("Servicio creado: {}", nombreServicio);
+                }
+            }
+            log.info("✅ Categorías ({}) y servicios ({}) verificados.",
+                    categoryRepository.count(), serviceRepository.count());
         };
     }
 }

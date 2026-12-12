@@ -30,4 +30,7 @@ public class VeterinaryService {
     @ManyToOne
     @JoinColumn(name = "category_id")
     private ServiceCategory category;
+
+    /** Disponibilidad del servicio (null se interpreta como disponible). */
+    private Boolean available;
 }

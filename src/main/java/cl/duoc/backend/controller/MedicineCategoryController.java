@@ -3,11 +3,13 @@ package cl.duoc.backend.controller;
 import cl.duoc.backend.dto.MedicineCategoryDto;
 import cl.duoc.backend.entity.MedicineCategory;
 import cl.duoc.backend.repository.MedicineCategoryRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "MedicineCategories", description = "Categorías de medicamentos. Lectura para el personal; escritura solo ADMIN.")
 @RestController
 @RequestMapping("/api/v1/medicine-categories")
 @RequiredArgsConstructor

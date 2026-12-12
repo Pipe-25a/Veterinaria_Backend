@@ -3,11 +3,13 @@ package cl.duoc.backend.controller;
 import cl.duoc.backend.dto.ServiceCategoryDto;
 import cl.duoc.backend.entity.ServiceCategory;
 import cl.duoc.backend.repository.ServiceCategoryRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "ServiceCategories", description = "Categorías de servicios. Lectura pública; escritura solo ADMIN.")
 @RestController
 @RequestMapping("/api/v1/service-categories")
 @RequiredArgsConstructor

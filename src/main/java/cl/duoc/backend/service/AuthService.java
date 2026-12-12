@@ -76,6 +76,14 @@ public class AuthService {
                 user.getRole() == null ? null : user.getRole().getName());
     }
 
+    @Transactional(readOnly = true)
+    public AuthResponseDto refresh(String userId) {
+        User user = userRepository.findById(userId)
+                .filter(User::isActive)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión inválida"));
+        return createToken(user);
+    }
+
     private AuthResponseDto createToken(User user) {
         Instant issuedAt = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()

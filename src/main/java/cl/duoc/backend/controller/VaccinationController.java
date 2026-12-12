@@ -10,23 +10,28 @@ import cl.duoc.backend.repository.UserRepository;
 import cl.duoc.backend.repository.VaccinationRepository;
 import cl.duoc.backend.security.CurrentUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Vaccinations", description = "Historial de vacunación. ADMIN y VETERINARIO lo gestionan; "
-        + "el dueño solo lee el de sus mascotas; RECEPCIONISTA no tiene acceso.")
+        + "el dueño solo lee el de sus mascotas; RECEPCIONISTA solo consulta próximas vacunas.")
+@Validated
 @RestController
 @RequestMapping("/api/v1/vaccinations")
 @RequiredArgsConstructor
@@ -40,6 +45,20 @@ public class VaccinationController extends AbstractCrudController<Vaccination, V
     @Override
     protected JpaRepository<Vaccination, String> repository() {
         return vaccinationRepository;
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPCIONISTA','VETERINARIO','CLIENTE')")
+    @Operation(summary = "Próximas vacunas por vencer", description = "Devuelve vacunas con vencimiento (expiresAt) entre hoy y hoy + days. "
+            + "El personal ve todas; un CLIENTE solo las de sus mascotas.")
+    @GetMapping("/upcoming")
+    public List<VaccinationDto> findUpcoming(
+            @Parameter(description = "Cantidad de días hacia adelante desde hoy (por defecto 30, mínimo 1)") @RequestParam(defaultValue = "30") @Min(1) int days) {
+        LocalDate today = LocalDate.now();
+        LocalDate limit = today.plusDays(days);
+        List<Vaccination> results = currentUser.isStaff()
+                ? vaccinationRepository.findUpcoming(today, limit)
+                : vaccinationRepository.findUpcomingByOwnerId(today, limit, currentUser.id());
+        return results.stream().map(this::toDto).toList();
     }
 
     @Override
