@@ -1,5 +1,6 @@
 package cl.duoc.backend.controller;
 
+import cl.duoc.backend.dto.ApiErrorDto;
 import cl.duoc.backend.dto.AttentionDto;
 import cl.duoc.backend.entity.Appointment;
 import cl.duoc.backend.entity.Attention;
@@ -12,6 +13,11 @@ import cl.duoc.backend.repository.PetRepository;
 import cl.duoc.backend.repository.UserRepository;
 import cl.duoc.backend.security.CurrentUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -49,6 +55,11 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
 
     @Override
     @Operation(summary = "Listar atenciones", description = "El personal clínico recibe todas; el dueño solo las de sus mascotas.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de atenciones"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
     public List<AttentionDto> findAll() {
         if (currentUser.isClinical()) {
             return super.findAll();
@@ -59,7 +70,13 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
 
     @Override
     @Operation(summary = "Consultar atención por id", description = "403 si la atención es de una mascota de otro dueño.")
-    public AttentionDto findById(@PathVariable String id) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Atención encontrada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso o pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Atención no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public AttentionDto findById(@Parameter(description = "Identificador único de la atención") @PathVariable String id) {
         Attention attention = getEntity(id);
         currentUser.requireOwnerOrClinical(ownerIdOf(attention.getPet()));
         return toDto(attention);
@@ -67,8 +84,14 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
 
     @Operation(summary = "Historial clínico de una mascota", description = "Atenciones de la mascota, de la más reciente a la más antigua. "
             + "Personal clínico o dueño de la mascota; 403 en otro caso.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Historial clínico obtenido"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "La mascota pertenece a otro dueño o el rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Mascota no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
     @GetMapping("/pet/{petId}")
-    public List<AttentionDto> findByPet(@PathVariable String petId) {
+    public List<AttentionDto> findByPet(@Parameter(description = "Identificador único de la mascota") @PathVariable String petId) {
         Pet pet = petRepository.findById(petId).orElseThrow(() -> ResourceNotFoundException.of("Mascota", petId));
         currentUser.requireOwnerOrClinical(ownerIdOf(pet));
         return attentionRepository.findByPet_IdPetOrderByCreatedAtDesc(petId).stream().map(this::toDto).toList();
@@ -80,6 +103,14 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Registrar atención", description = "Roles: ADMIN, VETERINARIO. Debe indicar petId o appointmentId. "
             + "El profesional que registra sale del token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Atención registrada"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita o mascota no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "422", description = "Falta petId/appointmentId o la cita no corresponde a la mascota", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
     public ResponseEntity<AttentionDto> create(@Valid @RequestBody AttentionDto dto, HttpServletRequest request) {
         return super.create(dto, request);
     }
@@ -87,14 +118,30 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
     @Override
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Editar atención", description = "Roles: ADMIN, VETERINARIO.")
-    public AttentionDto update(@PathVariable String id, @Valid @RequestBody AttentionDto dto) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Atención actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Atención, cita o mascota no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "422", description = "Regla clínica incumplida", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public AttentionDto update(
+            @Parameter(description = "Identificador único de la atención") @PathVariable String id,
+            @Valid @RequestBody AttentionDto dto) {
         return super.update(id, dto);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Eliminar atención", description = "Roles: ADMIN, VETERINARIO.")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Atención eliminada"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Atención no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public ResponseEntity<Void> delete(@Parameter(description = "Identificador único de la atención") @PathVariable String id) {
         return super.delete(id);
     }
 

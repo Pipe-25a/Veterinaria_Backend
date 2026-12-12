@@ -52,7 +52,10 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/v1/users/**", "/api/v1/roles/**")
                                                 .hasRole("ADMIN")
 
-                                                // CATÁLOGOS: lectura pública (vistas públicas) y escritura solo ADMIN
+                                                // CATÁLOGOS: lectura pública (vistas públicas) y escritura solo ADMIN;
+                                                // servicios no disponibles restringidos al personal
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/services/unavailable")
+                                                .hasAnyRole("ADMIN", "VETERINARIO", "RECEPCIONISTA")
                                                 .requestMatchers(HttpMethod.GET,
                                                                 "/api/v1/services/**",
                                                                 "/api/v1/service-categories/**")

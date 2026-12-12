@@ -1,5 +1,6 @@
 package cl.duoc.backend.controller;
 
+import cl.duoc.backend.dto.ApiErrorDto;
 import cl.duoc.backend.dto.AppointmentMedicineDto;
 import cl.duoc.backend.entity.AppointmentMedicine;
 import cl.duoc.backend.entity.Pet;
@@ -8,6 +9,11 @@ import cl.duoc.backend.repository.AppointmentRepository;
 import cl.duoc.backend.repository.MedicineRepository;
 import cl.duoc.backend.security.CurrentUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -37,6 +43,11 @@ public class AppointmentMedicineController extends AbstractCrudController<Appoin
 
     @Override
     @Operation(summary = "Listar medicamentos de citas", description = "El personal clínico recibe todos; el dueño solo los de sus mascotas.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de medicamentos de citas"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
     public List<AppointmentMedicineDto> findAll() {
         if (currentUser.isClinical()) {
             return super.findAll();
@@ -47,7 +58,14 @@ public class AppointmentMedicineController extends AbstractCrudController<Appoin
 
     @Override
     @Operation(summary = "Consultar medicamento de cita por id", description = "403 si pertenece a una mascota de otro dueño.")
-    public AppointmentMedicineDto findById(@PathVariable String id) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Registro encontrado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso o pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public AppointmentMedicineDto findById(
+            @Parameter(description = "Identificador único del medicamento de cita") @PathVariable String id) {
         AppointmentMedicine entity = getEntity(id);
         Pet pet = entity.getAppointment() == null ? null : entity.getAppointment().getPet();
         currentUser.requireOwnerOrClinical(pet == null || pet.getOwner() == null ? null : pet.getOwner().getIdUser());
@@ -57,6 +75,13 @@ public class AppointmentMedicineController extends AbstractCrudController<Appoin
     @Override
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Registrar medicamento en una cita", description = "Roles: ADMIN, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Medicamento de cita registrado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Cita o medicamento no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
     public ResponseEntity<AppointmentMedicineDto> create(@Valid @RequestBody AppointmentMedicineDto dto,
             HttpServletRequest request) {
         return super.create(dto, request);
@@ -65,14 +90,30 @@ public class AppointmentMedicineController extends AbstractCrudController<Appoin
     @Override
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Editar medicamento de una cita", description = "Roles: ADMIN, VETERINARIO.")
-    public AppointmentMedicineDto update(@PathVariable String id, @Valid @RequestBody AppointmentMedicineDto dto) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Medicamento de cita actualizado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Registro, cita o medicamento no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public AppointmentMedicineDto update(
+            @Parameter(description = "Identificador único del medicamento de cita") @PathVariable String id,
+            @Valid @RequestBody AppointmentMedicineDto dto) {
         return super.update(id, dto);
     }
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
     @Operation(summary = "Eliminar medicamento de una cita", description = "Roles: ADMIN, VETERINARIO.")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Medicamento de cita eliminado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Registro no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    public ResponseEntity<Void> delete(
+            @Parameter(description = "Identificador único del medicamento de cita") @PathVariable String id) {
         return super.delete(id);
     }
 

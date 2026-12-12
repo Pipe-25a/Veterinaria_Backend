@@ -7,6 +7,7 @@ import cl.duoc.backend.dto.AvailabilitySlotDto;
 import cl.duoc.backend.dto.RescheduleRequestDto;
 import cl.duoc.backend.service.AppointmentService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -51,8 +52,8 @@ public class AppointmentController {
     @PreAuthorize(ALL_ROLES)
     @GetMapping
     public List<AppointmentDto> findAll(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String status) {
+            @Parameter(description = "Filtrar por fecha (yyyy-MM-dd)") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "Filtrar por estado (PENDIENTE, CONFIRMADA, REAGENDADA, CANCELADA)") @RequestParam(required = false) String status) {
         return appointmentService.list(date, status);
     }
 
@@ -60,14 +61,15 @@ public class AppointmentController {
             + "serviceId es opcional: la agenda es única para la clínica.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Bloques del día (vacío si la clínica no atiende ese día)"),
+            @ApiResponse(responseCode = "400", description = "Fecha faltante o formato inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "404", description = "Servicio no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
     @PreAuthorize(ALL_ROLES)
     @GetMapping("/availability")
     public List<AvailabilitySlotDto> availability(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String serviceId) {
+            @Parameter(description = "Fecha a consultar (yyyy-MM-dd)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "Identificador opcional del servicio") @RequestParam(required = false) String serviceId) {
         return appointmentService.availability(date, serviceId);
     }
 
@@ -80,7 +82,7 @@ public class AppointmentController {
     })
     @PreAuthorize(ALL_ROLES)
     @GetMapping("/{id}")
-    public AppointmentDto findById(@PathVariable String id) {
+    public AppointmentDto findById(@Parameter(description = "Identificador único de la cita") @PathVariable String id) {
         return appointmentService.get(id);
     }
 
@@ -94,7 +96,7 @@ public class AppointmentController {
     })
     @PreAuthorize(ALL_ROLES)
     @GetMapping("/receipt/{code}")
-    public AppointmentDto findByReceipt(@PathVariable String code) {
+    public AppointmentDto findByReceipt(@Parameter(description = "Código de comprobante de la cita") @PathVariable String code) {
         return appointmentService.getByReceipt(code);
     }
 
@@ -129,7 +131,7 @@ public class AppointmentController {
     })
     @PreAuthorize(STAFF)
     @PatchMapping("/{id}/confirm")
-    public AppointmentDto confirm(@PathVariable String id) {
+    public AppointmentDto confirm(@Parameter(description = "Identificador único de la cita") @PathVariable String id) {
         return appointmentService.confirm(id);
     }
 
@@ -146,7 +148,9 @@ public class AppointmentController {
     })
     @PreAuthorize(STAFF)
     @PatchMapping("/{id}/reschedule")
-    public AppointmentDto reschedule(@PathVariable String id, @Valid @RequestBody RescheduleRequestDto request) {
+    public AppointmentDto reschedule(
+            @Parameter(description = "Identificador único de la cita") @PathVariable String id,
+            @Valid @RequestBody RescheduleRequestDto request) {
         return appointmentService.reschedule(id, request.scheduledAt());
     }
 
@@ -161,7 +165,7 @@ public class AppointmentController {
     })
     @PreAuthorize(ALL_ROLES)
     @PatchMapping("/{id}/cancel")
-    public AppointmentDto cancel(@PathVariable String id) {
+    public AppointmentDto cancel(@Parameter(description = "Identificador único de la cita") @PathVariable String id) {
         return appointmentService.cancel(id);
     }
 
@@ -175,7 +179,7 @@ public class AppointmentController {
     })
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    public ResponseEntity<Void> delete(@Parameter(description = "Identificador único de la cita") @PathVariable String id) {
         appointmentService.delete(id);
         return ResponseEntity.noContent().build();
     }
