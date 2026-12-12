@@ -4,6 +4,7 @@ import cl.duoc.backend.dto.ApiErrorDto;
 import cl.duoc.backend.dto.UserDto;
 import cl.duoc.backend.entity.Role;
 import cl.duoc.backend.entity.User;
+import cl.duoc.backend.exception.BusinessRuleException;
 import cl.duoc.backend.repository.RoleRepository;
 import cl.duoc.backend.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
@@ -176,6 +177,25 @@ public class UserController extends AbstractCrudController<User, UserDto> {
         }
 
         user.setActive(false);
+        return toDto(userRepository.save(user));
+    }
+
+    @Operation(summary = "Reactivar usuario", description = "Activa una cuenta que estaba desactivada. Rol: ADMIN.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Usuario reactivado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "422", description = "El usuario ya está activo", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PatchMapping("/{id}/reactivar")
+    public UserDto reactivarUsuario(@PathVariable String id) {
+        User user = getEntity(id);
+        if (user.isActive()) {
+            throw new BusinessRuleException("El usuario ya está activo");
+        }
+
+        user.setActive(true);
         return toDto(userRepository.save(user));
     }
 
