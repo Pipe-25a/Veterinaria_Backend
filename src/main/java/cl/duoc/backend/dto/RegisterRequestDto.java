@@ -12,10 +12,12 @@ import lombok.Setter;
 @NoArgsConstructor
 public class RegisterRequestDto {
     @NotBlank
+    @Size(min = 3, max = 100)
     private String username;
 
     @NotBlank
     @Email
+    @Size(max = 150)
     private String email;
 
     @NotBlank

@@ -1,46 +1,85 @@
 package cl.duoc.backend.controller;
 
-import cl.duoc.backend.dto.ReportDto;
-import cl.duoc.backend.entity.Report;
-import cl.duoc.backend.repository.ReportRepository;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import cl.duoc.backend.dto.ApiErrorDto;
+import cl.duoc.backend.dto.AttentionByPeriodDto;
+import cl.duoc.backend.dto.AttentionByStatusDto;
+import cl.duoc.backend.dto.NewPatientReportDto;
+import cl.duoc.backend.repository.AttentionRepository;
+import cl.duoc.backend.repository.PetRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
+@Tag(name = "Reports", description = "Reportes clínicos y operativos. Requiere rol ADMIN o VETERINARIO.")
 @RestController
-@RequestMapping("/api/reports")
+@RequestMapping("/api/v1/reports")
 @RequiredArgsConstructor
-public class ReportController extends AbstractCrudController<Report, ReportDto> {
-    private final ReportRepository reportRepository;
+public class ReportController {
+    private final AttentionRepository attentionRepository;
+    private final PetRepository petRepository;
 
-    @Override
-    protected JpaRepository<Report, String> repository() {
-        return reportRepository;
+    @Operation(summary = "Atenciones por período", description = "Lista atenciones cuya fecha de creación está dentro del rango [from, to]. Roles: ADMIN, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reporte generado"),
+            @ApiResponse(responseCode = "400", description = "Fechas faltantes, formato inválido o from > to", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @GetMapping("/attentions-by-period")
+    public List<AttentionByPeriodDto> attentionsByPeriod(
+            @Parameter(description = "Fecha inicial ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Fecha final ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        validateDateRange(from, to);
+        return attentionRepository.findAttentionsByPeriod(
+                from.atStartOfDay(),
+                to.plusDays(1).atStartOfDay());
     }
 
-    @Override
-    protected ReportDto toDto(Report entity) {
-        ReportDto dto = new ReportDto();
-        dto.setIdReport(entity.getIdReport());
-        dto.setName(entity.getName());
-        return dto;
+    @Operation(summary = "Atenciones por estado", description = "Cantidad de atenciones agrupadas por estado de la cita asociada. Roles: ADMIN, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reporte generado"),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @GetMapping("/attentions-by-status")
+    public List<AttentionByStatusDto> attentionsByStatus() {
+        return attentionRepository.countAttentionsByStatus();
     }
 
-    @Override
-    protected Report toEntity(ReportDto dto) {
-        Report entity = new Report();
-        updateEntity(entity, dto);
-        return entity;
+    @Operation(summary = "Pacientes nuevos por período", description = "Lista mascotas cuya primera cita (MIN scheduledAt) cae dentro del rango [from, to]. Roles: ADMIN, VETERINARIO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reporte generado"),
+            @ApiResponse(responseCode = "400", description = "Fechas faltantes, formato inválido o from > to", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @GetMapping("/new-patients")
+    public List<NewPatientReportDto> newPatients(
+            @Parameter(description = "Fecha inicial ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Fecha final ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        validateDateRange(from, to);
+        return petRepository.findNewPatientsByFirstAppointment(
+                from.atStartOfDay(),
+                to.plusDays(1).atStartOfDay());
     }
 
-    @Override
-    protected void updateEntity(Report entity, ReportDto dto) {
-        entity.setName(dto.getName());
-    }
-
-    @Override
-    protected String id(Report entity) {
-        return entity.getIdReport();
+    private void validateDateRange(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha 'from' no puede ser posterior a 'to'");
+        }
     }
 }

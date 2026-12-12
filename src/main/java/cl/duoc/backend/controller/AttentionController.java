@@ -4,6 +4,7 @@ import cl.duoc.backend.dto.AttentionDto;
 import cl.duoc.backend.entity.Attention;
 import cl.duoc.backend.repository.AppointmentRepository;
 import cl.duoc.backend.repository.AttentionRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,8 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Attentions", description = "Registro de atenciones clínicas asociadas a citas")
 @RestController
-@RequestMapping("/api/attentions")
+@RequestMapping("/api/v1/attentions")
 @RequiredArgsConstructor
 public class AttentionController extends AbstractCrudController<Attention, AttentionDto> {
     private final AttentionRepository attentionRepository;

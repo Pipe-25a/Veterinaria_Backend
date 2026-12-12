@@ -3,13 +3,15 @@ package cl.duoc.backend.controller;
 import cl.duoc.backend.dto.ServiceCategoryDto;
 import cl.duoc.backend.entity.ServiceCategory;
 import cl.duoc.backend.repository.ServiceCategoryRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Service Categories", description = "Categorías de servicios veterinarios")
 @RestController
-@RequestMapping("/api/service-categories")
+@RequestMapping("/api/v1/service-categories")
 @RequiredArgsConstructor
 public class ServiceCategoryController extends AbstractCrudController<ServiceCategory, ServiceCategoryDto> {
     private final ServiceCategoryRepository categoryRepository;

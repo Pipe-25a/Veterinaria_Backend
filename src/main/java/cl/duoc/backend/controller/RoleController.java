@@ -3,13 +3,15 @@ package cl.duoc.backend.controller;
 import cl.duoc.backend.dto.RoleDto;
 import cl.duoc.backend.entity.Role;
 import cl.duoc.backend.repository.RoleRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Roles", description = "Gestión de roles del sistema. Requiere rol ADMIN.")
 @RestController
-@RequestMapping("/api/roles")
+@RequestMapping("/api/v1/roles")
 @RequiredArgsConstructor
 public class RoleController extends AbstractCrudController<Role, RoleDto> {
     private final RoleRepository roleRepository;

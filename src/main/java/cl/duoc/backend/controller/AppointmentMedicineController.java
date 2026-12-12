@@ -5,6 +5,7 @@ import cl.duoc.backend.entity.AppointmentMedicine;
 import cl.duoc.backend.repository.AppointmentMedicineRepository;
 import cl.duoc.backend.repository.AppointmentRepository;
 import cl.duoc.backend.repository.MedicineRepository;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,8 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Appointment Medicines", description = "Medicamentos recetados o asignados en una cita")
 @RestController
-@RequestMapping("/api/appointment-medicines")
+@RequestMapping("/api/v1/appointment-medicines")
 @RequiredArgsConstructor
 public class AppointmentMedicineController extends AbstractCrudController<AppointmentMedicine, AppointmentMedicineDto> {
     private final AppointmentMedicineRepository appointmentMedicineRepository;
