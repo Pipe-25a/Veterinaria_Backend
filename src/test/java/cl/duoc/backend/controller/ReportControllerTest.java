@@ -62,7 +62,7 @@ class ReportControllerTest {
 
     @Test
     void attentionsByPeriodReturnsTodaysAttention() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/attentions-by-period")
+        mockMvc.perform(get("/api/v1/reports/attentions/by-period")
                         .param("from", today)
                         .param("to", today)
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("vet-id", "VETERINARIO")))
@@ -77,7 +77,7 @@ class ReportControllerTest {
         String from = LocalDate.now().minusDays(30).toString();
         String to = LocalDate.now().minusDays(20).toString();
 
-        mockMvc.perform(get("/api/v1/reports/attentions-by-period")
+        mockMvc.perform(get("/api/v1/reports/attentions/by-period")
                         .param("from", from)
                         .param("to", to)
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("vet-id", "VETERINARIO")))
@@ -87,7 +87,7 @@ class ReportControllerTest {
 
     @Test
     void attentionsByStatusGroupsByAppointmentStatus() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/attentions-by-status")
+        mockMvc.perform(get("/api/v1/reports/attentions/by-status")
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("admin-id", "ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", Matchers.hasSize(1)))
@@ -108,7 +108,7 @@ class ReportControllerTest {
 
     @Test
     void returns400WhenFromIsAfterTo() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/attentions-by-period")
+        mockMvc.perform(get("/api/v1/reports/attentions/by-period")
                         .param("from", LocalDate.now().toString())
                         .param("to", LocalDate.now().minusDays(1).toString())
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("vet-id", "VETERINARIO")))
@@ -117,7 +117,7 @@ class ReportControllerTest {
 
     @Test
     void returns403WhenOwnerAsksForReports() throws Exception {
-        mockMvc.perform(get("/api/v1/reports/attentions-by-status")
+        mockMvc.perform(get("/api/v1/reports/attentions/by-status")
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("cliente-id", "CLIENTE")))
                 .andExpect(status().isForbidden());
     }
