@@ -3,6 +3,7 @@ package cl.duoc.backend.support;
 import cl.duoc.backend.entity.Appointment;
 import cl.duoc.backend.entity.Pet;
 import cl.duoc.backend.entity.User;
+import cl.duoc.backend.entity.VeterinaryService;
 import cl.duoc.backend.repository.AppointmentMedicineRepository;
 import cl.duoc.backend.repository.AppointmentRepository;
 import cl.duoc.backend.repository.AppointmentStatusRepository;
@@ -12,6 +13,7 @@ import cl.duoc.backend.repository.RoleRepository;
 import cl.duoc.backend.repository.UserRepository;
 import cl.duoc.backend.repository.VaccinationRepository;
 import cl.duoc.backend.repository.VeterinaryServiceRepository;
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,8 +28,10 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Component;
 
 /**
- * Utilidades compartidas por los tests de integración (perfil dev, H2 en memoria).
- * El perfil dev siembra mascotas, citas y vacunas, así que antes de cada test hay que
+ * Utilidades compartidas por los tests de integración (perfil dev, H2 en
+ * memoria).
+ * El perfil dev siembra mascotas, citas y vacunas, así que antes de cada test
+ * hay que
  * limpiar en orden de claves foráneas.
  */
 @Component
@@ -67,7 +71,10 @@ public class TestSupport {
         this.jwtEncoder = jwtEncoder;
     }
 
-    /** Borra datos de negocio en orden de claves foráneas (no toca roles, estados ni servicios). */
+    /**
+     * Borra datos de negocio en orden de claves foráneas (no toca roles, estados ni
+     * servicios).
+     */
     public void cleanDatabase() {
         vaccinationRepository.deleteAll();
         appointmentMedicineRepository.deleteAll();
@@ -75,6 +82,21 @@ public class TestSupport {
         appointmentRepository.deleteAll();
         petRepository.deleteAll();
         userRepository.deleteAll();
+        ensureConsultaService();
+    }
+
+    /**
+     * Las pruebas de citas necesitan el servicio "Consulta" y nadie lo siembra en
+     * H2.
+     */
+    private void ensureConsultaService() {
+        if (serviceRepository.findByName("Consulta").isEmpty()) {
+            VeterinaryService service = new VeterinaryService();
+            service.setName("Consulta");
+            service.setPrice(new BigDecimal("15000"));
+            service.setAvailable(true);
+            serviceRepository.save(service);
+        }
     }
 
     public User createUser(String email, String roleName, boolean active) {
@@ -106,7 +128,9 @@ public class TestSupport {
         return appointmentRepository.save(appointment);
     }
 
-    /** Primer día hábil (no domingo) a una semana de hoy, en la zona de la agenda. */
+    /**
+     * Primer día hábil (no domingo) a una semana de hoy, en la zona de la agenda.
+     */
     public LocalDate nextOpenDay() {
         LocalDate day = LocalDate.now(ZoneId.of("America/Santiago")).plusDays(7);
         while (day.getDayOfWeek() == DayOfWeek.SUNDAY) {

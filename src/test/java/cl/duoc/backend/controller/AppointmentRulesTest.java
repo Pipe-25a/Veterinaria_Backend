@@ -24,7 +24,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Reglas de citas: 409 por horario ocupado, 403 entre dueños, confirmar y reagendar. */
+/**
+ * Reglas de citas: 409 por horario ocupado, 403 entre dueños, confirmar y
+ * reagendar.
+ */
 @SpringBootTest(properties = "app.jwt.secret=test-jwt-secret-that-is-at-least-32-bytes")
 @ActiveProfiles("dev")
 @AutoConfigureMockMvc
@@ -60,9 +63,9 @@ class AppointmentRulesTest {
     @Test
     void createsAppointmentAsPendingWithReceiptCode() throws Exception {
         mockMvc.perform(post("/api/v1/appointments")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(petA, slot1)))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(petA, slot1)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.statusName").value("PENDIENTE"))
                 .andExpect(jsonPath("$.receiptCode").isNotEmpty());
@@ -73,18 +76,18 @@ class AppointmentRulesTest {
         support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(post("/api/v1/appointments")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(petB, slot1)))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(petB, slot1)))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void returns403WhenOwnerBooksForAnotherOwnersPet() throws Exception {
         mockMvc.perform(post("/api/v1/appointments")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(petA, slot1)))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(petA, slot1)))
                 .andExpect(status().isForbidden());
     }
 
@@ -93,7 +96,7 @@ class AppointmentRulesTest {
         Appointment citaDeA = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(get("/api/v1/appointments/{id}", citaDeA.getIdAppointment())
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE")))
                 .andExpect(status().isForbidden());
     }
 
@@ -102,7 +105,7 @@ class AppointmentRulesTest {
         support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(get("/api/v1/appointments")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
     }
@@ -112,7 +115,7 @@ class AppointmentRulesTest {
         Appointment cita = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/confirm", cita.getIdAppointment())
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusName").value("CONFIRMADA"));
     }
@@ -122,7 +125,7 @@ class AppointmentRulesTest {
         Appointment cita = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/confirm", cita.getIdAppointment())
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE")))
                 .andExpect(status().isForbidden());
     }
 
@@ -131,9 +134,9 @@ class AppointmentRulesTest {
         Appointment cita = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", cita.getIdAppointment())
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusName").value("REAGENDADA"));
     }
@@ -144,17 +147,36 @@ class AppointmentRulesTest {
         support.createAppointment(petB, clienteB, slot2, "CONFIRMADA");
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", cita.getIdAppointment())
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void returns403WhenReceptionistAccessesUsers() throws Exception {
         mockMvc.perform(get("/api/v1/users")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ownerReschedulesOnlyOwnAppointment() throws Exception {
+        Appointment cita = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
+        String body = "{\"scheduledAt\":\"" + iso(slot2) + "\"}";
+
+        mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", cita.getIdAppointment())
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteB.getIdUser(), "CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", cita.getIdAppointment())
+                .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusName").value("REAGENDADA"));
     }
 
     private String body(Pet pet, LocalDateTime at) {

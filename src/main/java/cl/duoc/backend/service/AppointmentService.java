@@ -214,6 +214,7 @@ public class AppointmentService {
     @Transactional
     public AppointmentDto reschedule(String id, LocalDateTime newDate) {
         Appointment appointment = load(id);
+        requireAccess(appointment);
         String current = statusName(appointment);
         if (!OCCUPYING.contains(current)) {
             throw new ConflictException("No se puede reagendar una cita en estado " + current);
@@ -317,6 +318,7 @@ public class AppointmentService {
             dto.setPetName(entity.getPet().getName());
         }
         dto.setUserId(entity.getUser() == null ? null : entity.getUser().getIdUser());
+        dto.setOwnerName(entity.getUser() == null ? null : entity.getUser().getUsername());
         dto.setOwnerName(entity.getUser() == null ? null : entity.getUser().getUsername());
         if (entity.getService() != null) {
             dto.setServiceId(entity.getService().getIdService());

@@ -43,6 +43,7 @@ class VeterinaryServiceControllerTest {
         unavailable = new VeterinaryService();
         unavailable.setName(NAME);
         unavailable.setAvailable(false);
+        unavailable.setPrice(new java.math.BigDecimal("1000"));
         unavailable = serviceRepository.save(unavailable);
     }
 
@@ -54,7 +55,7 @@ class VeterinaryServiceControllerTest {
     @Test
     void listsOnlyUnavailableServices() throws Exception {
         mockMvc.perform(get("/api/v1/services/unavailable")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].name", hasItem(NAME)))
                 .andExpect(jsonPath("$[*].name", not(hasItem("Consulta"))));
@@ -63,7 +64,7 @@ class VeterinaryServiceControllerTest {
     @Test
     void returns403WhenOwnerAsksForUnavailableServices() throws Exception {
         mockMvc.perform(get("/api/v1/services/unavailable")
-                        .header(HttpHeaders.AUTHORIZATION, support.bearer("cliente-id", "CLIENTE")))
+                .header(HttpHeaders.AUTHORIZATION, support.bearer("cliente-id", "CLIENTE")))
                 .andExpect(status().isForbidden());
     }
 }

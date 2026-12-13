@@ -25,7 +25,7 @@ public class CorsConfig implements WebMvcConfigurer {
                             "http://localhost:4200",
                             "http://localhost:5173",
                             "http://localhost:5174",
-                                "http://98.83.154.246:5173"
+                                "http://3.81.95.74:5173"
             };
             
             // Separamos manualmente por comas y limpiamos espacios en blanco

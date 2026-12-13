@@ -103,6 +103,7 @@ public class PetController extends AbstractCrudController<Pet, PetDto> {
         dto.setName(entity.getName());
         dto.setOwnerId(entity.getOwner() == null ? null : entity.getOwner().getIdUser());
         dto.setOwnerName(entity.getOwner() == null ? null : entity.getOwner().getUsername());
+        dto.setOwnerName(entity.getOwner() == null ? null : entity.getOwner().getUsername());
         dto.setSpecies(entity.getSpecies());
         dto.setBreed(entity.getBreed());
         dto.setAge(entity.getAge());
