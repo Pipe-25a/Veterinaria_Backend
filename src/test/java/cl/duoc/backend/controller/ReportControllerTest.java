@@ -86,6 +86,25 @@ class ReportControllerTest {
     }
 
     @Test
+    void attentionsByPeriodFiltersByStatus() throws Exception {
+        mockMvc.perform(get("/api/v1/reports/attentions/by-period")
+                        .param("from", today)
+                        .param("to", today)
+                        .param("status", "COMPLETADA")
+                        .header(HttpHeaders.AUTHORIZATION, support.bearer("vet-id", "VETERINARIO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", Matchers.hasSize(1)));
+
+        mockMvc.perform(get("/api/v1/reports/attentions/by-period")
+                        .param("from", today)
+                        .param("to", today)
+                        .param("status", "PENDIENTE")
+                        .header(HttpHeaders.AUTHORIZATION, support.bearer("vet-id", "VETERINARIO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", Matchers.hasSize(0)));
+    }
+
+    @Test
     void attentionsByStatusGroupsByAppointmentStatus() throws Exception {
         mockMvc.perform(get("/api/v1/reports/attentions/by-status")
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("admin-id", "ADMIN")))

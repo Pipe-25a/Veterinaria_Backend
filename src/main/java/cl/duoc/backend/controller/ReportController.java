@@ -45,11 +45,18 @@ public class ReportController {
     @GetMapping("/attentions/by-period")
     public List<AttentionByPeriodDto> attentionsByPeriod(
             @Parameter(description = "Fecha inicial ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @Parameter(description = "Fecha final ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @Parameter(description = "Fecha final ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "Filtro opcional por estado de la cita (PENDIENTE, CONFIRMADA, REAGENDADA, COMPLETADA, CANCELADA)") @RequestParam(required = false) String status,
+            @Parameter(description = "Alias de 'status'") @RequestParam(required = false) String estado) {
         validateDateRange(from, to);
+        String filter = firstNonBlank(status, estado);
         return attentionRepository.findAttentionsByPeriod(
                 from.atStartOfDay(),
-                to.plusDays(1).atStartOfDay());
+                to.plusDays(1).atStartOfDay())
+                .stream()
+                .filter(a -> filter == null
+                        || (a.statusName() != null && a.statusName().equalsIgnoreCase(filter)))
+                .toList();
     }
 
     @Operation(summary = "Atenciones por estado", description = "Cantidad de atenciones agrupadas por estado de la cita asociada. "
@@ -60,8 +67,13 @@ public class ReportController {
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
     @GetMapping("/attentions/by-status")
-    public List<AttentionByStatusDto> attentionsByStatus() {
-        return attentionRepository.countAttentionsByStatus();
+    public List<AttentionByStatusDto> attentionsByStatus(
+            @Parameter(description = "Filtro opcional: devuelve solo este estado") @RequestParam(required = false) String status,
+            @Parameter(description = "Alias de 'status'") @RequestParam(required = false) String estado) {
+        String filter = firstNonBlank(status, estado);
+        return attentionRepository.countAttentionsByStatus().stream()
+                .filter(r -> filter == null || r.status().equalsIgnoreCase(filter))
+                .toList();
     }
 
     @Operation(summary = "Pacientes nuevos por período", description = "Lista mascotas cuya primera cita (MIN scheduledAt) cae dentro del rango [from, to]. "
@@ -80,6 +92,15 @@ public class ReportController {
         return petRepository.findNewPatientsByFirstAppointment(
                 from.atStartOfDay(),
                 to.plusDays(1).atStartOfDay());
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return null;
     }
 
     private void validateDateRange(LocalDate from, LocalDate to) {
