@@ -2,12 +2,17 @@ package cl.duoc.backend.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal; 
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,10 +32,14 @@ public class VeterinaryService {
 
     private String description;
 
-    @ManyToOne
+    // 👇 AGREGA ESTO
+    @Column(nullable = false)
+    private BigDecimal price;
+
+    @ManyToOne(fetch = FetchType.EAGER) // <-- Fuerza a traer la categoría completa
+    @JsonIgnoreProperties("hibernateLazyInitializer")
     @JoinColumn(name = "category_id")
     private ServiceCategory category;
 
-    /** Disponibilidad del servicio (null se interpreta como disponible). */
     private Boolean available;
 }

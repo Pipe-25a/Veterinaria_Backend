@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -19,6 +20,13 @@ public class VeterinaryServiceDto {
     @Size(max = 500, message = "La descripción no puede superar 500 caracteres")
     private String description;
 
+    // 👇 AGREGAMOS EL PRECIO
+    private BigDecimal price;
+
     private String categoryId;
+
+    // 👇 AGREGAMOS EL NOMBRE DE LA CATEGORÍA (Para que el frontend lo muestre)
+    private String categoryName;
+
     private Boolean available;
 }
