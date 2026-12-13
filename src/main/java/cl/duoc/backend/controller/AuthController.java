@@ -67,4 +67,14 @@ public class AuthController {
     public CurrentUserDto currentUser(@AuthenticationPrincipal Jwt jwt) {
         return authService.currentUser(jwt.getSubject());
     }
+
+    @Operation(summary = "Renovar token", description = "Valida el JWT vigente y emite un nuevo token para el usuario autenticado si sigue activo.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Token renovado"),
+            @ApiResponse(responseCode = "401", description = "Token inválido, vencido o cuenta inactiva", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
+    })
+    @PostMapping("/refresh")
+    public AuthResponseDto refresh(@AuthenticationPrincipal Jwt jwt) {
+        return authService.refresh(jwt.getSubject());
+    }
 }

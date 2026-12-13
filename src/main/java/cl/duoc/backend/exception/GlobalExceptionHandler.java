@@ -30,11 +30,15 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /**
  * Manejo global de errores de los controllers.
  *
- * Extiende ResponseEntityExceptionHandler, que ya cubre las excepciones típicas de Spring MVC
- * (método no soportado, JSON ilegible, parámetro faltante, tipo incorrecto, ResponseStatusException, etc.).
- * Todas esas salen por handleExceptionInternal, que aquí se redefine para devolver ApiErrorDto.
+ * Extiende ResponseEntityExceptionHandler, que ya cubre las excepciones típicas
+ * de Spring MVC
+ * (método no soportado, JSON ilegible, parámetro faltante, tipo incorrecto,
+ * ResponseStatusException, etc.).
+ * Todas esas salen por handleExceptionInternal, que aquí se redefine para
+ * devolver ApiErrorDto.
  *
- * Los errores de Security que ocurren en los filtros (401/403 antes de llegar al controller)
+ * Los errores de Security que ocurren en los filtros (401/403 antes de llegar
+ * al controller)
  * se manejan en RestAuthenticationEntryPoint y RestAccessDeniedHandler.
  */
 @RestControllerAdvice
@@ -55,6 +59,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
     }
 
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiErrorDto> handleConflict(ConflictException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+    }
+
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiErrorDto> handleBusinessRule(BusinessRuleException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request, null);
@@ -72,7 +81,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // ---------- Validación ----------
 
-    /** Validación de @RequestParam / @PathVariable con @Validated en el controller. */
+    /**
+     * Validación de @RequestParam / @PathVariable con @Validated en el controller.
+     */
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiErrorDto> handleConstraintViolation(
             ConstraintViolationException ex, HttpServletRequest request) {
@@ -137,7 +148,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", request, null);
     }
 
-    // ---------- Salida común de todas las excepciones estándar de Spring MVC ----------
+    // ---------- Salida común de todas las excepciones estándar de Spring MVC
+    // ----------
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
@@ -148,8 +160,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         String path = pathOf(request);
         String message = body instanceof ProblemDetail problem && problem.getDetail() != null
-            ? problem.getDetail()
-            : (ex instanceof ResponseStatusException rse ? rse.getReason() : null);
+                ? problem.getDetail()
+                : (ex instanceof ResponseStatusException rse ? rse.getReason() : null);
 
         if (statusCode.is5xxServerError()) {
             log.error("Error {} procesando {}", statusCode.value(), path, ex);

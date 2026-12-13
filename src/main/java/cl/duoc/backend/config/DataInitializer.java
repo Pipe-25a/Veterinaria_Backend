@@ -13,20 +13,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-/**
- * Inicializa los datos base de la aplicación.
- * Al arrancar contra una BD vacía (como una RDS de AWS recién creada),
- * inserta los roles y estados mínimos que el sistema necesita para funcionar.
- */
 @Configuration
 public class DataInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
-    // 👇 AHORA INYECTAMOS TAMBIÉN EL REPOSITORIO DE ESTADOS
     @Bean
+    @Order(1)
     CommandLineRunner seedData(RoleRepository roleRepository,
             AppointmentStatusRepository statusRepository,
             UserRepository userRepository,
@@ -34,8 +30,7 @@ public class DataInitializer {
             @Value("${ADMIN_EMAIL:}") String adminEmail,
             @Value("${ADMIN_PASSWORD:}") String adminPassword) {
         return args -> {
-            // 1. Crear Roles
-            List<String> rolesRequeridos = List.of("ADMIN", "VETERINARIO", "CLIENTE");
+            List<String> rolesRequeridos = List.of("ADMIN", "RECEPCIONISTA", "VETERINARIO", "CLIENTE");
             for (String nombre : rolesRequeridos) {
                 if (roleRepository.findByName(nombre).isEmpty()) {
                     Role role = new Role();
@@ -46,8 +41,8 @@ public class DataInitializer {
             }
             log.info("✅ Roles base verificados. Total en BD: {}", roleRepository.count());
 
-            // 2. Crear Estados de Cita
-            List<String> estadosRequeridos = List.of("PENDIENTE", "CONFIRMADA", "COMPLETADA", "CANCELADA");
+            List<String> estadosRequeridos = List.of("PENDIENTE", "CONFIRMADA", "REAGENDADA", "COMPLETADA",
+                    "CANCELADA");
             for (String nombre : estadosRequeridos) {
                 if (statusRepository.findByName(nombre).isEmpty()) {
                     AppointmentStatus status = new AppointmentStatus();
