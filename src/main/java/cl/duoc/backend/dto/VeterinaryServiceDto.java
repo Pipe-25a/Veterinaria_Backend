@@ -29,4 +29,6 @@ public class VeterinaryServiceDto {
     private String categoryName;
 
     private Boolean available;
+
+    private Boolean featured;
 }

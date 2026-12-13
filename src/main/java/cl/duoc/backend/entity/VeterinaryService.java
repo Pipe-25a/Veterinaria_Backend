@@ -42,4 +42,6 @@ public class VeterinaryService {
     private ServiceCategory category;
 
     private Boolean available;
+
+    private Boolean featured;
 }

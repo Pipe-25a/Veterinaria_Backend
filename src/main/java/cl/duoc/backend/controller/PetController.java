@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,7 +35,7 @@ public class PetController extends AbstractCrudController<Pet, PetDto> {
     private final CurrentUserService currentUser;
 
     // ---------- Permisos y propiedad (el dueño sale siempre del token) ----------
-
+    @GetMapping
     @Override
     @Operation(summary = "Listar mascotas", description = "El dueño recibe solo las suyas; el personal recibe todas.")
     public List<PetDto> findAll() {
@@ -101,6 +102,7 @@ public class PetController extends AbstractCrudController<Pet, PetDto> {
         dto.setIdPet(entity.getIdPet());
         dto.setName(entity.getName());
         dto.setOwnerId(entity.getOwner() == null ? null : entity.getOwner().getIdUser());
+        dto.setOwnerName(entity.getOwner() == null ? null : entity.getOwner().getUsername());
         dto.setSpecies(entity.getSpecies());
         dto.setBreed(entity.getBreed());
         dto.setAge(entity.getAge());

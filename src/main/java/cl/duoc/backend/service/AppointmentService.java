@@ -42,10 +42,13 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Reglas de negocio de las citas:
  * <ul>
- *   <li>Estado inicial PENDIENTE (lo fija el servidor, nunca el cliente).</li>
- *   <li>Flujo: PENDIENTE → CONFIRMADA; PENDIENTE/CONFIRMADA/REAGENDADA → REAGENDADA o CANCELADA.</li>
- *   <li>Un horario solo admite una cita activa (PENDIENTE, CONFIRMADA o REAGENDADA): si está ocupado, 409.</li>
- *   <li>El dueño solo ve y cancela sus propias citas; el personal confirma y reagenda.</li>
+ * <li>Estado inicial PENDIENTE (lo fija el servidor, nunca el cliente).</li>
+ * <li>Flujo: PENDIENTE → CONFIRMADA; PENDIENTE/CONFIRMADA/REAGENDADA →
+ * REAGENDADA o CANCELADA.</li>
+ * <li>Un horario solo admite una cita activa (PENDIENTE, CONFIRMADA o
+ * REAGENDADA): si está ocupado, 409.</li>
+ * <li>El dueño solo ve y cancela sus propias citas; el personal confirma y
+ * reagenda.</li>
  * </ul>
  */
 @Service
@@ -155,8 +158,8 @@ public class AppointmentService {
 
         LocalDateTime now = LocalDateTime.now(zone);
         List<AvailabilitySlotDto> slots = new ArrayList<>();
-        for (LocalTime t = openTime; t.isBefore(closeTime) && !t.plusMinutes(slotMinutes).isAfter(closeTime);
-                t = t.plusMinutes(slotMinutes)) {
+        for (LocalTime t = openTime; t.isBefore(closeTime)
+                && !t.plusMinutes(slotMinutes).isAfter(closeTime); t = t.plusMinutes(slotMinutes)) {
             LocalDateTime start = date.atTime(t);
             boolean free = start.isAfter(now) && !taken.contains(start);
             slots.add(new AvailabilitySlotDto(start, start.plusMinutes(slotMinutes), free));
@@ -174,7 +177,8 @@ public class AppointmentService {
         if (owner == null) {
             throw new BusinessRuleException("La mascota no tiene un dueño asociado");
         }
-        // Un dueño solo puede pedir citas para sus mascotas; el personal puede pedirlas por el dueño.
+        // Un dueño solo puede pedir citas para sus mascotas; el personal puede pedirlas
+        // por el dueño.
         currentUser.requireOwnerOrStaff(owner.getIdUser());
 
         VeterinaryService service = serviceRepository.findById(request.serviceId())
@@ -244,7 +248,10 @@ public class AppointmentService {
 
     // ---------- Reglas internas ----------
 
-    /** Fecha futura, dentro del horario de atención, día hábil y alineada a los bloques de la agenda. */
+    /**
+     * Fecha futura, dentro del horario de atención, día hábil y alineada a los
+     * bloques de la agenda.
+     */
     private void validateSlot(LocalDateTime at) {
         if (!at.isAfter(LocalDateTime.now(zone))) {
             throw new BusinessRuleException("La fecha y hora de la cita deben ser futuras");
@@ -310,6 +317,7 @@ public class AppointmentService {
             dto.setPetName(entity.getPet().getName());
         }
         dto.setUserId(entity.getUser() == null ? null : entity.getUser().getIdUser());
+        dto.setOwnerName(entity.getUser() == null ? null : entity.getUser().getUsername());
         if (entity.getService() != null) {
             dto.setServiceId(entity.getService().getIdService());
             dto.setServiceName(entity.getService().getName());

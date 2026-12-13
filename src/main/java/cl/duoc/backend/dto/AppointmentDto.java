@@ -17,6 +17,7 @@ public class AppointmentDto {
     private String petId;
     private String petName;
     private String userId;
+    private String ownerName;
     private String serviceId;
     private String serviceName;
     private LocalDateTime scheduledAt;

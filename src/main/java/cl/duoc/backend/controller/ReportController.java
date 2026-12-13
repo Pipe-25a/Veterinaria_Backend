@@ -42,7 +42,7 @@ public class ReportController {
             @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
-    @GetMapping("/attentions-by-period")
+    @GetMapping("/attentions/by-period")
     public List<AttentionByPeriodDto> attentionsByPeriod(
             @Parameter(description = "Fecha inicial ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "Fecha final ISO (YYYY-MM-DD)", required = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
@@ -59,7 +59,7 @@ public class ReportController {
             @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
-    @GetMapping("/attentions-by-status")
+    @GetMapping("/attentions/by-status")
     public List<AttentionByStatusDto> attentionsByStatus() {
         return attentionRepository.countAttentionsByStatus();
     }

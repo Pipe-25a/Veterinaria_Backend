@@ -33,11 +33,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Attentions", description = "Fichas clínicas por consulta (diagnóstico, tratamiento, próximo control). "
-        + "ADMIN y VETERINARIO las gestionan; el dueño solo lee las de sus mascotas; RECEPCIONISTA no tiene acceso.")
+        + "ADMIN y VETERINARIO las gestionan; el dueño solo lee las de sus mascotas; RECEPCIONISTA las consulta y registra.")
 @RestController
 @RequestMapping("/api/v1/attentions")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','VETERINARIO','CLIENTE')")
+@PreAuthorize("hasAnyRole('ADMIN','VETERINARIO','RECEPCIONISTA','CLIENTE')")
 public class AttentionController extends AbstractCrudController<Attention, AttentionDto> {
     private final AttentionRepository attentionRepository;
     private final AppointmentRepository appointmentRepository;
@@ -61,7 +61,7 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
     public List<AttentionDto> findAll() {
-        if (currentUser.isClinical()) {
+        if (currentUser.isStaff()) {
             return super.findAll();
         }
         return attentionRepository.findByPet_Owner_IdUserOrderByCreatedAtDesc(currentUser.id())
@@ -76,9 +76,10 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso o pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "404", description = "Atención no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
-    public AttentionDto findById(@Parameter(description = "Identificador único de la atención") @PathVariable String id) {
+    public AttentionDto findById(
+            @Parameter(description = "Identificador único de la atención") @PathVariable String id) {
         Attention attention = getEntity(id);
-        currentUser.requireOwnerOrClinical(ownerIdOf(attention.getPet()));
+        currentUser.requireOwnerOrStaff(ownerIdOf(attention.getPet()));
         return toDto(attention);
     }
 
@@ -91,16 +92,17 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
             @ApiResponse(responseCode = "404", description = "Mascota no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
     @GetMapping("/pet/{petId}")
-    public List<AttentionDto> findByPet(@Parameter(description = "Identificador único de la mascota") @PathVariable String petId) {
+    public List<AttentionDto> findByPet(
+            @Parameter(description = "Identificador único de la mascota") @PathVariable String petId) {
         Pet pet = petRepository.findById(petId).orElseThrow(() -> ResourceNotFoundException.of("Mascota", petId));
-        currentUser.requireOwnerOrClinical(ownerIdOf(pet));
+        currentUser.requireOwnerOrStaff(ownerIdOf(pet));
         return attentionRepository.findByPet_IdPetOrderByCreatedAtDesc(petId).stream().map(this::toDto).toList();
     }
 
     // ---------- Escritura (solo personal clínico) ----------
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
+    @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO','RECEPCIONISTA')")
     @Operation(summary = "Registrar atención", description = "Roles: ADMIN, VETERINARIO. Debe indicar petId o appointmentId. "
             + "El profesional que registra sale del token.")
     @ApiResponses({
@@ -116,7 +118,7 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO')")
+    @PreAuthorize("hasAnyRole('ADMIN','VETERINARIO','RECEPCIONISTA')")
     @Operation(summary = "Editar atención", description = "Roles: ADMIN, VETERINARIO.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Atención actualizada"),
@@ -141,7 +143,8 @@ public class AttentionController extends AbstractCrudController<Attention, Atten
             @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "404", description = "Atención no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
-    public ResponseEntity<Void> delete(@Parameter(description = "Identificador único de la atención") @PathVariable String id) {
+    public ResponseEntity<Void> delete(
+            @Parameter(description = "Identificador único de la atención") @PathVariable String id) {
         return super.delete(id);
     }
 

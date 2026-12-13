@@ -62,6 +62,9 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.GET, "/api/v1/appointment-statuses/**")
                                                 .authenticated()
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/medicines/**",
+                                                                "/api/v1/medicine-categories/**")
+                                                .permitAll()
                                                 .requestMatchers(HttpMethod.GET,
                                                                 "/api/v1/medicines/**",
                                                                 "/api/v1/medicine-categories/**",

@@ -51,6 +51,7 @@ public class VeterinaryServiceController extends AbstractCrudController<Veterina
         dto.setName(entity.getName());
         dto.setDescription(entity.getDescription());
         dto.setPrice(entity.getPrice());
+        dto.setFeatured(entity.getFeatured());
         if (entity.getCategory() != null) {
             dto.setCategoryId(entity.getCategory().getIdServiceCategory());
             dto.setCategoryName(entity.getCategory().getName());
@@ -72,6 +73,7 @@ public class VeterinaryServiceController extends AbstractCrudController<Veterina
         entity.setName(dto.getName());
         entity.setDescription(dto.getDescription());
         entity.setPrice(dto.getPrice());
+        entity.setFeatured(dto.getFeatured());
         entity.setCategory(dto.getCategoryId() == null ? null : categoryRepository.findById(dto.getCategoryId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Categoría de servicio no encontrada")));
         entity.setAvailable(dto.getAvailable());

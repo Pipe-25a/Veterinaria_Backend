@@ -18,6 +18,7 @@ public class PetDto {
     private String name;
 
     private String ownerId;
+    private String ownerName;
 
     @NotBlank(message = "La especie es obligatoria")
     @Size(max = 50, message = "La especie no puede superar 50 caracteres")
