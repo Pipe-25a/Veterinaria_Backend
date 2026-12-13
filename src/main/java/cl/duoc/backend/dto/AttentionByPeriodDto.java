@@ -9,5 +9,6 @@ public record AttentionByPeriodDto(
         String diagnosis,
         String treatment,
         String observations,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String statusName) {
 }

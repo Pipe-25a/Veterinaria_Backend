@@ -42,6 +42,10 @@ public class SecurityConfig {
                                                                 "/api/v1/auth/login")
                                                 .permitAll()
 
+                                                // Formulario de contacto público
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/contact")
+                                                .permitAll()
+
                                                 .requestMatchers(
                                                                 "/v3/api-docs/**",
                                                                 "/swagger-ui/**",
