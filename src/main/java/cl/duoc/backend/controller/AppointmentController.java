@@ -136,17 +136,17 @@ public class AppointmentController {
     }
 
     @Operation(summary = "Reagendar cita", description = "Propone un nuevo horario (estado REAGENDADA) y vuelve a validar que esté libre. "
-            + "Roles: ADMIN, RECEPCIONISTA, VETERINARIO.")
+            + "El dueño solo puede reagendar sus propias citas; el personal (ADMIN, RECEPCIONISTA, VETERINARIO) puede reagendar cualquiera.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Cita reagendada"),
             @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
-            @ApiResponse(responseCode = "403", description = "El rol no tiene permiso", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
+            @ApiResponse(responseCode = "403", description = "La cita pertenece a otro dueño", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "404", description = "Cita no encontrada", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "409", description = "Estado inválido o nuevo horario ocupado", content = @Content(schema = @Schema(implementation = ApiErrorDto.class))),
             @ApiResponse(responseCode = "422", description = "Fecha pasada o fuera de la agenda", content = @Content(schema = @Schema(implementation = ApiErrorDto.class)))
     })
-    @PreAuthorize(STAFF)
+    @PreAuthorize(ALL_ROLES)
     @PatchMapping("/{id}/reschedule")
     public AppointmentDto reschedule(
             @Parameter(description = "Identificador único de la cita") @PathVariable String id,

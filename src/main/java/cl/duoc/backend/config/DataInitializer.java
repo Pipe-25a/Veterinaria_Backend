@@ -2,10 +2,15 @@ package cl.duoc.backend.config;
 
 import cl.duoc.backend.entity.AppointmentStatus;
 import cl.duoc.backend.entity.Role;
+import cl.duoc.backend.entity.ServiceCategory;
 import cl.duoc.backend.entity.User;
+import cl.duoc.backend.entity.VeterinaryService;
 import cl.duoc.backend.repository.AppointmentStatusRepository;
 import cl.duoc.backend.repository.RoleRepository;
+import cl.duoc.backend.repository.ServiceCategoryRepository;
 import cl.duoc.backend.repository.UserRepository;
+import cl.duoc.backend.repository.VeterinaryServiceRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.slf4j.Logger;
@@ -72,6 +77,46 @@ public class DataInitializer {
                     .orElseThrow(() -> new IllegalStateException("Rol ADMIN no configurado")));
             userRepository.save(admin);
             log.info("Usuario ADMIN inicial creado para {}", adminEmail);
+        };
+    }
+
+    /**
+     * Catálogo base de servicios. Solo se siembra si la tabla de servicios está vacía,
+     * para no duplicar el catálogo que ya carga script_final.sql en Postgres.
+     */
+    @Bean
+    @Order(1)
+    CommandLineRunner seedServices(
+            ServiceCategoryRepository categoryRepository,
+            VeterinaryServiceRepository serviceRepository) {
+        return args -> {
+            if (serviceRepository.count() > 0) {
+                log.info("Seed de servicios omitido: ya existen servicios en la BD");
+                return;
+            }
+            String[][] catalogo = {
+                    { "Consulta", "Consultas", "20000" },
+                    { "Control de peso", "Consultas", "12000" },
+                    { "Vacunación", "Vacunación", "25000" },
+                    { "Desparasitación", "Desparasitación", "15000" },
+                    { "Cirugía menor", "Cirugía", "60000" }
+            };
+            for (String[] fila : catalogo) {
+                String nombreCategoria = fila[1];
+                ServiceCategory categoria = categoryRepository.findByName(nombreCategoria).orElseGet(() -> {
+                    ServiceCategory nueva = new ServiceCategory();
+                    nueva.setName(nombreCategoria);
+                    return categoryRepository.save(nueva);
+                });
+                VeterinaryService service = new VeterinaryService();
+                service.setName(fila[0]);
+                service.setDescription("Servicio de " + fila[0].toLowerCase());
+                service.setPrice(new BigDecimal(fila[2]));
+                service.setCategory(categoria);
+                service.setAvailable(true);
+                serviceRepository.save(service);
+                log.info("Servicio creado: {}", fila[0]);
+            }
         };
     }
 }

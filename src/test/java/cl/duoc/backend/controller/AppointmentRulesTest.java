@@ -151,6 +151,29 @@ class AppointmentRulesTest {
     }
 
     @Test
+    void ownerReschedulesOwnAppointment() throws Exception {
+        Appointment cita = support.createAppointment(petA, clienteA, slot1, "PENDIENTE");
+
+        mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", cita.getIdAppointment())
+                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusName").value("REAGENDADA"));
+    }
+
+    @Test
+    void returns403WhenOwnerReschedulesSomeoneElsesAppointment() throws Exception {
+        Appointment citaDeB = support.createAppointment(petB, clienteB, slot1, "PENDIENTE");
+
+        mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", citaDeB.getIdAppointment())
+                        .header(HttpHeaders.AUTHORIZATION, support.bearer(clienteA.getIdUser(), "CLIENTE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"scheduledAt\":\"" + iso(slot2) + "\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void returns403WhenReceptionistAccessesUsers() throws Exception {
         mockMvc.perform(get("/api/v1/users")
                         .header(HttpHeaders.AUTHORIZATION, support.bearer("recep-id", "RECEPCIONISTA")))

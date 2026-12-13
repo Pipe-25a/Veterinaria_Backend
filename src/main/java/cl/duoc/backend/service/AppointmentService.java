@@ -214,6 +214,8 @@ public class AppointmentService {
     @Transactional
     public AppointmentDto reschedule(String id, LocalDateTime newDate) {
         Appointment appointment = load(id);
+        // El dueño solo reagenda sus citas; el personal puede reagendar cualquiera.
+        requireAccess(appointment);
         String current = statusName(appointment);
         if (!OCCUPYING.contains(current)) {
             throw new ConflictException("No se puede reagendar una cita en estado " + current);

@@ -42,6 +42,10 @@ public class SecurityConfig {
                                                                 "/api/v1/auth/login")
                                                 .permitAll()
 
+                                                // Formulario de contacto público
+                                                .requestMatchers(HttpMethod.POST, "/api/v1/contact")
+                                                .permitAll()
+
                                                 .requestMatchers(
                                                                 "/v3/api-docs/**",
                                                                 "/swagger-ui/**",
@@ -62,6 +66,8 @@ public class SecurityConfig {
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.GET, "/api/v1/appointment-statuses/**")
                                                 .authenticated()
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/medicines/critical")
+                                                .hasAnyRole("ADMIN", "VETERINARIO", "RECEPCIONISTA")
                                                 .requestMatchers(HttpMethod.GET, "/api/v1/medicines/**",
                                                                 "/api/v1/medicine-categories/**")
                                                 .permitAll()

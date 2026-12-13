@@ -42,6 +42,7 @@ class VeterinaryServiceControllerTest {
     void setup() {
         unavailable = new VeterinaryService();
         unavailable.setName(NAME);
+        unavailable.setPrice(java.math.BigDecimal.ZERO);
         unavailable.setAvailable(false);
         unavailable = serviceRepository.save(unavailable);
     }

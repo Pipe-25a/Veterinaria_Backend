@@ -23,10 +23,12 @@ public interface AttentionRepository extends JpaRepository<Attention, String> {
                 a.diagnosis,
                 a.treatment,
                 a.observations,
-                a.createdAt
+                a.createdAt,
+                s.name
             )
             FROM Attention a
             LEFT JOIN a.appointment ap
+            LEFT JOIN ap.status s
             LEFT JOIN a.pet p
             WHERE a.createdAt >= :start AND a.createdAt < :endExclusive
             ORDER BY a.createdAt ASC
