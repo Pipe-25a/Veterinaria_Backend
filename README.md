@@ -1,3 +1,13 @@
+## Equipo
+
+**Nombre del equipo:** DataLogic
+
+| Integrante | Correo institucional | GitHub |
+| --- | --- | --- |
+| Felipe Droguett | fel.droguett@duocuc.cl | Felipe-Droguett-Q, Ubuntu |
+| Felipe Perez | fb.perez@duocuc.cl | Pipe-25a |
+| Benjamin Venegas | ben.venegasc@duocuc.cl | Benja-patano |
+
 # Backend Veterinaria San Marcos
 
 API REST para la gestión de una veterinaria: autenticación con JWT, roles de usuario y base de datos PostgreSQL. Funciona junto al frontend [Veterinaria_parte2](https://github.com/Pipe-25a/Veterinaria_parte2).
