@@ -1,132 +1,164 @@
-# Backend veterinario
+# Backend Veterinaria San Marcos
 
-API REST con Spring Boot 4.1.2, Java 21, PostgreSQL por defecto y autenticación JWT.
-Las contraseñas se almacenan con BCrypt.
+API REST para la gestión de una veterinaria: autenticación con JWT, roles de usuario y base de datos PostgreSQL. Funciona junto al frontend [Veterinaria_parte2](https://github.com/Pipe-25a/Veterinaria_parte2).
+
+## Stack
+
+| Componente | Tecnología |
+| --- | --- |
+| Lenguaje | Java 21 |
+| Framework | Spring Boot 4.1.2 |
+| Base de datos | PostgreSQL (perfil `postgres`, por defecto) o H2 en memoria (perfil `dev`) |
+| Seguridad | JWT + contraseñas con BCrypt |
+| Documentación | Swagger UI / OpenAPI |
+| Build | Maven (incluye Maven Wrapper, no necesitas instalar Maven) |
+
+## Contenido
+
+- [Requisitos](#requisitos)
+- [Inicio rápido](#inicio-rápido)
+- [Variables de entorno](#variables-de-entorno)
+- [Perfiles: PostgreSQL y H2](#perfiles-postgresql-y-h2)
+- [API y documentación](#api-y-documentación)
+- [Usuarios y roles](#usuarios-y-roles)
+- [CORS](#cors)
+- [Levantar backend y frontend juntos](#levantar-backend-y-frontend-juntos)
+- [Pruebas](#pruebas)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+- [Problemas comunes](#problemas-comunes)
 
 ## Requisitos
 
-- JDK 21.
-- PostgreSQL instalado y ejecutándose para el perfil predeterminado.
-- Node.js y npm para levantar el frontend, disponible en el repositorio
-  [Veterinaria_parte2](https://github.com/Pipe-25a/Veterinaria_parte2).
+- **JDK 21**
+- **Git**
+- **PostgreSQL** instalado y corriendo (solo para el perfil por defecto)
+- **Node.js y npm** (solo si vas a levantar el frontend)
 
-El proyecto incluye Maven Wrapper (`./mvnw`), así que no hace falta instalar Maven.
+## Inicio rápido
 
-## PostgreSQL (perfil predeterminado)
+1. Clona el repositorio:
 
-`application.properties` activa el perfil `postgres`. Crea previamente la base de
-datos configurada (por defecto `backend`) y configura las variables requeridas:
+   ```bash
+   git clone https://github.com/Pipe-25a/Veterinaria_Backend.git
+   cd Veterinaria_Backend
+   ```
 
-| Variable | Requerida | Valor predeterminado |
-| --- | --- | --- |
-| `DB_HOST` | No | `localhost` |
-| `DB_PORT` | No | `5432` |
-| `DB_NAME` | No | `backend` |
-| `DB_USERNAME` | Sí | Sin valor |
-| `DB_PASSWORD` | Sí | Sin valor |
-| `JWT_SECRET` | Sí | Sin valor; debe tener al menos 32 bytes |
-| `JWT_EXPIRATION_SECONDS` | No | `3600` |
-| `PORT` | No | `8080` |
-| `APP_CORS_ALLOWED_ORIGINS` | No | Sin orígenes extra; se permiten los puertos locales 3000, 4200 y 5173 |
-| `ADMIN_EMAIL` | No | Sin valor; si se define junto a `ADMIN_PASSWORD`, crea el ADMIN inicial |
-| `ADMIN_PASSWORD` | No | Sin valor; se almacena con BCrypt |
+2. Crea la base de datos en PostgreSQL. El nombre por defecto es `backend`:
 
-Copia `.env.example` a `.env`, completa las credenciales de PostgreSQL y los
-secretos y exporta sus valores en la
-terminal desde la que ejecutarás Spring Boot. Spring no carga `.env`
-automáticamente. En Bash puedes cargarlo así:
+   ```sql
+   CREATE DATABASE backend;
+   ```
 
-```bash
-cp .env.example .env
-# Edita .env y define DB_PASSWORD y un JWT_SECRET aleatorio de al menos 32 bytes.
-set -a
-. ./.env
-set +a
-./mvnw spring-boot:run
-```
+3. Copia el archivo de ejemplo y completa tus valores (mínimo `DB_USERNAME`, `DB_PASSWORD` y `JWT_SECRET`):
 
-Para permitir llamadas desde un frontend desplegado, define
-`APP_CORS_ALLOWED_ORIGINS` con el origen exacto del frontend (o varios orígenes
-separados por comas). CORS usa credenciales y no admite comodines.
-`ddl-auto=update` crea las tablas que falten y actualiza el esquema al iniciar
-(la base de datos PostgreSQL en sí debe existir y el usuario necesita permisos).
-El inicializador crea los roles y estados de cita base. Si `ADMIN_EMAIL` y
-`ADMIN_PASSWORD` están ambas definidas, también crea un usuario ADMIN inicial
-con username igual al email y contraseña BCrypt; omite el seed si faltan o si ya
-existe ese email/username.
+   ```bash
+   cp .env.example .env
+   ```
 
-## H2 para desarrollo
+4. Carga las variables y arranca la app. Spring **no** lee el `.env` automáticamente, así que hay que exportarlo en la terminal:
 
-El perfil alternativo `dev` usa una base H2 en memoria y la consola H2. Se activa
-explícitamente con:
+   ```bash
+   set -a
+   . ./.env
+   set +a
+   ./mvnw spring-boot:run
+   ```
+
+5. Comprueba que levantó abriendo Swagger: <http://localhost:8080/swagger-ui/index.html>
+
+> **Sin PostgreSQL:** si solo quieres probar rápido, usa el [perfil H2](#perfil-dev-h2).
+
+## Variables de entorno
+
+| Variable | Requerida | Valor por defecto | Descripción |
+| --- | :---: | --- | --- |
+| `DB_USERNAME` | Sí | — | Usuario de PostgreSQL |
+| `DB_PASSWORD` | Sí | — | Contraseña de PostgreSQL |
+| `JWT_SECRET` | Sí | — | Secreto para firmar los JWT. Mínimo **32 bytes** |
+| `DB_HOST` | No | `localhost` | Host de la base de datos |
+| `DB_PORT` | No | `5432` | Puerto de la base de datos |
+| `DB_NAME` | No | `backend` | Nombre de la base de datos |
+| `JWT_EXPIRATION_SECONDS` | No | `3600` | Duración del token en segundos |
+| `PORT` | No | `8080` | Puerto del servidor |
+| `APP_CORS_ALLOWED_ORIGINS` | No | — | Orígenes permitidos extra, separados por comas (ver [CORS](#cors)) |
+| `ADMIN_EMAIL` | No | — | Email del ADMIN inicial (se usa también como username) |
+| `ADMIN_PASSWORD` | No | — | Contraseña del ADMIN inicial (se guarda con BCrypt) |
+
+## Perfiles: PostgreSQL y H2
+
+### Perfil `postgres` (por defecto)
+
+`application.properties` lo activa automáticamente. Con `ddl-auto=update`, al iniciar la app se crean las tablas que falten y se actualiza el esquema. Lo que **no** hace es crear la base de datos: debe existir y tu usuario necesita permisos sobre ella.
+
+Al arrancar, el inicializador crea los **roles** y los **estados de cita** base.
+
+### Perfil `dev` (H2)
+
+Base de datos en memoria, útil para desarrollo rápido sin instalar PostgreSQL. Se activa de forma explícita:
 
 ```bash
 JWT_SECRET='secreto-aleatorio-de-al-menos-32-bytes' SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-Los datos H2 se pierden al detener la aplicación. La consola está disponible en
-`/h2-console` mientras corre ese perfil.
+- Los datos **se pierden** al detener la aplicación.
+- La consola H2 está disponible en `/h2-console` mientras el perfil esté activo.
 
 ## API y documentación
 
-- API base: `http://localhost:8080/api/v1` (o el puerto definido en `PORT`).
-- Swagger UI: `http://localhost:8080/swagger-ui/index.html`.
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
-- Usuarios: `/api/v1/users`; solo ADMIN.
-- Autenticación: `/api/v1/auth/register`, `/api/v1/auth/login` y `/api/v1/auth/me`.
+| Recurso | URL |
+| --- | --- |
+| API base | `http://localhost:8080/api/v1` (o el puerto que definas en `PORT`) |
+| Swagger UI | `http://localhost:8080/swagger-ui/index.html` |
+| OpenAPI (JSON) | `http://localhost:8080/v3/api-docs` |
 
-El registro público crea usuarios con rol CLIENTE. No hay credenciales de prueba.
-Configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` para que el inicializador cree la cuenta
-administradora inicial. El endpoint de validación `/auth/me` requiere un JWT válido.
+### Endpoints principales
 
-## Verificación en un equipo limpio
+| Endpoint | Descripción | Acceso |
+| --- | --- | --- |
+| `POST /api/v1/auth/register` | Registro público (crea usuario con rol CLIENTE) | Público |
+| `POST /api/v1/auth/login` | Inicio de sesión, devuelve un JWT | Público |
+| `GET /api/v1/auth/me` | Valida el JWT y devuelve el usuario actual | JWT válido |
+| `/api/v1/users` | Gestión de usuarios | Solo ADMIN |
 
-1. Instala JDK 21, Git, PostgreSQL y Node.js/npm.
-2. Clona este repositorio y el frontend:
+## Usuarios y roles
+
+- El registro público siempre crea usuarios con rol **CLIENTE**.
+- **No hay credenciales de prueba.** Para tener un ADMIN, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` antes del primer arranque; el inicializador creará la cuenta con username igual al email y contraseña BCrypt.
+- El seed del ADMIN se omite si falta alguna de las dos variables o si ya existe un usuario con ese email/username.
+
+## CORS
+
+Por defecto se permiten los puertos locales **3000, 4200 y 5173**. Para un frontend desplegado (u otro origen), define `APP_CORS_ALLOWED_ORIGINS` con el origen exacto, o varios separados por comas:
+
+```bash
+APP_CORS_ALLOWED_ORIGINS=https://mi-frontend.com,http://localhost:5173
+```
+
+CORS usa credenciales, por lo tanto **no admite comodines** (`*`).
+
+## Levantar backend y frontend juntos
+
+1. Deja el backend corriendo siguiendo el [Inicio rápido](#inicio-rápido).
+2. Clona y configura el frontend:
 
    ```bash
-   git clone https://github.com/Pipe-25a/Veterinaria_Backend.git
    git clone https://github.com/Pipe-25a/Veterinaria_parte2.git
-   ```
-
-3. Inicia PostgreSQL y crea una base llamada `backend` (o configura `DB_NAME`).
-   No se incluye `docker-compose` ni un script SQL de inicialización.
-4. En el backend, copia `.env.example` a `.env`, configura `DB_PASSWORD`,
-   `JWT_SECRET` (mínimo 32 bytes) y, si necesitas el panel admin,
-   `ADMIN_EMAIL`/`ADMIN_PASSWORD`; exporta las variables y ejecuta
-   `./mvnw spring-boot:run` como se indica arriba.
-5. Comprueba Swagger en `http://localhost:8080/swagger-ui/index.html`. Para probar
-   el registro/inicio de sesión, registra un usuario; será CLIENTE. Si configuraste
-   `ADMIN_EMAIL` y `ADMIN_PASSWORD`, puedes iniciar sesión como ADMIN con esos datos.
-6. En el frontend, configura y arranca Vite:
-
-   ```bash
    cd Veterinaria_parte2
    cp .env.example .env
-   # Si backend y navegador no comparten localhost, cambia el host en VITE_API_URL.
    npm ci
    npm run dev -- --host 0.0.0.0
    ```
 
-   `VITE_API_URL` debe apuntar a `http://<host-del-backend>:8080/api/v1`.
-   Añade el origen del frontend a `APP_CORS_ALLOWED_ORIGINS` en el backend. Para
-   Vite local normalmente será `http://localhost:5173`.
+3. En el `.env` del frontend, `VITE_API_URL` debe apuntar al backend: `http://<host-del-backend>:8080/api/v1`. Si backend y navegador no comparten `localhost`, cambia el host.
+4. En el backend, agrega el origen del frontend a `APP_CORS_ALLOWED_ORIGINS` (con Vite local normalmente es `http://localhost:5173`).
+5. Para verificar el frontend:
 
-7. En el frontend, ejecuta `npm run build` y `npm run test:run` para verificar la
-   compilación y los tests.
+   ```bash
+   npm run build
+   npm run test:run
+   ```
 
-### Pendientes de despliegue identificados
-
-- No hay `docker-compose` ni script SQL de inicialización; PostgreSQL debe
-  instalarse/configurarse por separado.
-- El seed ADMIN está desactivado si `ADMIN_EMAIL` o `ADMIN_PASSWORD` no están
-  definidas; habilítalas durante el primer arranque si necesitas administración.
-- Mascotas, citas y fichas veterinarias todavía usan datos de ejemplo y/o
-  `localStorage` en el navegador; esos datos no se comparten ni migran entre
-  equipos. No deben considerarse persistencia central del backend.
-- La URL predeterminada del frontend apunta a localhost para desarrollo. En otro
-  computador debe configurarse `VITE_API_URL` con una dirección alcanzable desde
-  el navegador y permitir el origen del frontend en CORS.
+Para probar el flujo de autenticación, registra un usuario desde el frontend o Swagger (será CLIENTE). Si configuraste `ADMIN_EMAIL` y `ADMIN_PASSWORD`, puedes entrar como ADMIN con esos datos.
 
 ## Pruebas
 
@@ -134,5 +166,19 @@ administradora inicial. El endpoint de validación `/auth/me` requiere un JWT v�
 ./mvnw test
 ```
 
-El test de contexto usa el perfil H2 para no depender de una instancia PostgreSQL
-externa.
+## Limitaciones conocidas
+
+- No hay `docker-compose` ni script SQL de inicialización: PostgreSQL se instala y configura por separado.
+- El seed ADMIN está desactivado si falta `ADMIN_EMAIL` o `ADMIN_PASSWORD`. Defínelas en el primer arranque si necesitas administración.
+- **Mascotas, citas y fichas veterinarias** todavía usan datos de ejemplo y/o `localStorage` en el navegador. Esos datos no se comparten ni migran entre equipos y **no son persistencia del backend**.
+- La URL por defecto del frontend apunta a `localhost`. En otro computador hay que configurar `VITE_API_URL` con una dirección alcanzable desde el navegador y permitir ese origen en CORS.
+
+## Problemas comunes
+
+| Síntoma | Causa probable |
+| --- | --- |
+| La app no arranca y reclama `JWT_SECRET` | La variable no está exportada o tiene menos de 32 bytes |
+| Error de conexión a la base de datos | PostgreSQL apagado, la base `backend` no existe, o `DB_USERNAME`/`DB_PASSWORD` incorrectos |
+| Las variables del `.env` no se aplican | Spring no carga `.env`: ejecuta `set -a; . ./.env; set +a` en la misma terminal antes de `./mvnw spring-boot:run` |
+| El frontend recibe errores de CORS | Falta agregar su origen exacto en `APP_CORS_ALLOWED_ORIGINS` (sin comodines) |
+| No puedo entrar como ADMIN | `ADMIN_EMAIL` y `ADMIN_PASSWORD` no estaban definidas en el primer arranque, o ya existía ese usuario |
