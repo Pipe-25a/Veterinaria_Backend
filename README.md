@@ -93,6 +93,8 @@ API REST para la gestión de una veterinaria: autenticación con JWT, roles de u
 | `APP_CORS_ALLOWED_ORIGINS` | No | — | Orígenes permitidos extra, separados por comas (ver [CORS](#cors)) |
 | `ADMIN_EMAIL` | No | — | Email del ADMIN inicial (se usa también como username) |
 | `ADMIN_PASSWORD` | No | — | Contraseña del ADMIN inicial (se guarda con BCrypt) |
+| `ENCARGADO_EMAIL` / `ENCARGADO_PASSWORD` | No | — | Cuenta de prueba con rol ENCARGADO para la app Kaiju (solo se crea si ambas están definidas) |
+| `VENDEDOR_EMAIL` / `VENDEDOR_PASSWORD` | No | — | Cuenta de prueba con rol VENDEDOR para la app Kaiju (solo se crea si ambas están definidas) |
 
 ## Perfiles: PostgreSQL y H2
 
@@ -135,6 +137,24 @@ JWT_SECRET='secreto-aleatorio-de-al-menos-32-bytes' SPRING_PROFILES_ACTIVE=dev .
 - El registro público siempre crea usuarios con rol **CLIENTE**.
 - **No hay credenciales de prueba.** Para tener un ADMIN, define `ADMIN_EMAIL` y `ADMIN_PASSWORD` antes del primer arranque; el inicializador creará la cuenta con username igual al email y contraseña BCrypt.
 - El seed del ADMIN se omite si falta alguna de las dos variables o si ya existe un usuario con ese email/username.
+- Roles disponibles: `ADMIN`, `RECEPCIONISTA`, `VETERINARIO`, `CLIENTE` y, para la app Kaiju, `ENCARGADO` y `VENDEDOR` (se crean al arrancar).
+- Cuentas de prueba de Kaiju: define `ENCARGADO_EMAIL`/`ENCARGADO_PASSWORD` y `VENDEDOR_EMAIL`/`VENDEDOR_PASSWORD` antes del primer arranque. Si falta alguna variable del par, esa cuenta no se crea.
+
+## Uso desde la app móvil Kaiju
+
+Este backend también atiende a la app Android **Kaiju** (inventario, DSY1105). La app usa:
+
+| Endpoint | Uso en Kaiju | Acceso |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` | Inicio de sesión (correo y contraseña) y obtención del JWT | Público |
+| `GET /api/v1/users` | Listar usuarios | Solo ADMIN |
+| `POST /api/v1/users` | Crear usuario con rol | Solo ADMIN |
+| `PUT /api/v1/users/{id}` | Editar usuario o rol | Solo ADMIN |
+| `DELETE /api/v1/users/{id}` | Eliminar usuario | Solo ADMIN |
+| `GET /api/v1/roles` | Catálogo de roles | Solo ADMIN |
+
+Perfiles de Kaiju: `ADMIN` → Administrador, `ENCARGADO` → Encargado, `VENDEDOR` → Vendedor.
+El inventario (productos y movimientos) se guarda localmente en la app con Room; el backend solo gestiona autenticación y usuarios.
 
 ## CORS
 

@@ -30,7 +30,9 @@ public class DataInitializer {
             @Value("${ADMIN_EMAIL:}") String adminEmail,
             @Value("${ADMIN_PASSWORD:}") String adminPassword) {
         return args -> {
-            List<String> rolesRequeridos = List.of("ADMIN", "RECEPCIONISTA", "VETERINARIO", "CLIENTE");
+            List<String> rolesRequeridos = List.of("ADMIN", "RECEPCIONISTA", "VETERINARIO", "CLIENTE",
+                    // Perfiles de la app móvil Kaiju (inventario)
+                    "ENCARGADO", "VENDEDOR");
             for (String nombre : rolesRequeridos) {
                 if (roleRepository.findByName(nombre).isEmpty()) {
                     Role role = new Role();
@@ -73,5 +75,48 @@ public class DataInitializer {
             userRepository.save(admin);
             log.info("Usuario ADMIN inicial creado para {}", adminEmail);
         };
+    }
+
+    /**
+     * Cuentas de prueba para la app Kaiju (perfiles ENCARGADO y VENDEDOR).
+     * Solo se crean si se definen las variables de entorno correspondientes;
+     * las contraseñas nunca van escritas en el código.
+     */
+    @Bean
+    @Order(2)
+    CommandLineRunner seedKaijuUsers(RoleRepository roleRepository,
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${ENCARGADO_EMAIL:}") String encargadoEmail,
+            @Value("${ENCARGADO_PASSWORD:}") String encargadoPassword,
+            @Value("${VENDEDOR_EMAIL:}") String vendedorEmail,
+            @Value("${VENDEDOR_PASSWORD:}") String vendedorPassword) {
+        return args -> {
+            crearUsuarioSiCorresponde("ENCARGADO", encargadoEmail, encargadoPassword,
+                    roleRepository, userRepository, passwordEncoder);
+            crearUsuarioSiCorresponde("VENDEDOR", vendedorEmail, vendedorPassword,
+                    roleRepository, userRepository, passwordEncoder);
+        };
+    }
+
+    private void crearUsuarioSiCorresponde(String nombreRol, String email, String password,
+            RoleRepository roleRepository, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            log.info("Seed de {} omitido: {}_EMAIL y {}_PASSWORD no están configuradas", nombreRol, nombreRol, nombreRol);
+            return;
+        }
+        if (userRepository.existsByEmail(email) || userRepository.existsByUsername(email)) {
+            log.info("Seed de {} omitido: ya existe un usuario con email/username {}", nombreRol, email);
+            return;
+        }
+        User user = new User();
+        user.setUsername(email);
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setActive(true);
+        user.setRole(roleRepository.findByName(nombreRol)
+                .orElseThrow(() -> new IllegalStateException("Rol " + nombreRol + " no configurado")));
+        userRepository.save(user);
+        log.info("Usuario {} inicial creado para {}", nombreRol, email);
     }
 }
